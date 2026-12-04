@@ -4,7 +4,7 @@
     "url": "https://github.com/sponsors/ravidorr"
   },
   "name": "jzb-decoder",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "private": true,
   "description": "DevTools extension for decoding jzb URL payloads in Chrome, Edge, and Firefox.",
   "license": "MIT",
@@ -63,7 +63,9 @@
     "vitest": "5.1.2"
   },
   "overrides": {
+    "glob": "15.0.0",
     "katex": "0.18.2",
+    "minimatch": "11.0.10",
     "smol-toml": "1.9.0"
   }
 }

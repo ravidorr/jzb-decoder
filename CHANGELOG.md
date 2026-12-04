@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.8] - 2026-12-04
+
+### Security
+
+- Added `glob` 15.0.0 and `minimatch` 11.0.10 overrides to resolve the open Dependabot alerts (minimatch DoS and
+  `escape()` issues, glob `ignore` brace-expansion limit); dev tooling only, no change to the shipped extension
+
 ## [1.2.7] - 2026-11-09
 
 ### Changed
