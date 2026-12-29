@@ -3,9 +3,10 @@
 Merging a pull request into `main` can submit the extension to the Chrome Web Store for review.
 `.github/workflows/publish-stores.yml` does this. Pull requests closed without merging do nothing,
 and the regular CI workflow is unchanged. The workflow runs on pushes to `main`, which is what a merge produces,
-including for pull requests from forks. A direct push to `main` publishes too, without the pull request checks.
-It does not use `pull_request_target`, which GitHub blocks in public
-repositories by default. Every job checks out one `main` revision (resolved once per run).
+including for pull requests from forks. Branch protection requires a pull request with a passing `quality` check,
+for admins too, so nothing reaches `main` by direct push. It does not use
+`pull_request_target`, which GitHub blocks in public repositories by default.
+Every job checks out one `main` revision (resolved once per run).
 
 The workflow can also be started by hand (Actions, Run workflow) to retry the current `main` after a skipped or
 failed submission. Every store skips a version it already has, so a retry is safe.

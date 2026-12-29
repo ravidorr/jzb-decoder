@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.10] - 2026-12-29
+
+### Changed
+
+- Updated the Chrome publishing doc: branch protection now applies to admins, so direct pushes to `main` can no
+  longer publish unchecked; no change to the shipped extension
+
 ## [1.2.9] - 2026-12-29
 
 ### Fixed
