@@ -53,24 +53,21 @@ function withRepository(run) {
   }
 }
 
-// Commits a change on a pull request branch, then squash-merges the same change onto main.
-function mergePullRequest(root, file, content, { branchFrom = 'main' } = {}) {
-  git(root, 'checkout', '--quiet', '-b', 'pr', branchFrom);
-  commitFile(root, file, content, 'pull request');
-  const headSha = git(root, 'rev-parse', 'HEAD');
+// Commits one change to main and returns the revisions before and after it, as a push event reports them.
+function pushCommit(root, file, content) {
+  const baseSha = git(root, 'rev-parse', 'HEAD');
 
-  git(root, 'checkout', '--quiet', 'main');
-  commitFile(root, file, content, 'squash merge');
+  commitFile(root, file, content, 'push');
 
-  return { headSha, mergeSha: git(root, 'rev-parse', 'HEAD') };
+  return { baseSha, headSha: git(root, 'rev-parse', 'HEAD') };
 }
 
-function runCli(root, { mergeSha, headSha }, extraEnv = {}) {
+function runCli(root, { baseSha, headSha }, extraEnv = {}) {
   return execFileSync(process.execPath, [scriptPath], {
     cwd: root,
     encoding: 'utf8',
     stdio: 'pipe',
-    env: isolatedEnvironment({ MERGE_SHA: mergeSha, HEAD_SHA: headSha, ...extraEnv })
+    env: isolatedEnvironment({ BASE_SHA: baseSha, HEAD_SHA: headSha, ...extraEnv })
   });
 }
 
@@ -124,10 +121,10 @@ describe('should-publish CLI', () => {
     const localThis = { output: undefined };
 
     localThis.output = withRepository((root) => {
-      const merged = mergePullRequest(root, 'README.md', 'two\n');
+      const pushed = pushCommit(root, 'README.md', 'two\n');
       writeFileSync(join(root, 'out'), '');
 
-      const stdout = runCli(root, merged, { GITHUB_OUTPUT: join(root, 'out') });
+      const stdout = runCli(root, pushed, { GITHUB_OUTPUT: join(root, 'out') });
 
       return { stdout, file: readFileSync(join(root, 'out'), 'utf8') };
     });
@@ -139,36 +136,31 @@ describe('should-publish CLI', () => {
   it('writes publish=true when a runtime file changed', () => {
     const localThis = { stdout: undefined };
 
-    localThis.stdout = withRepository((root) => runCli(root, mergePullRequest(root, 'panel.js', 'v2\n')));
+    localThis.stdout = withRepository((root) => runCli(root, pushCommit(root, 'panel.js', 'v2\n')));
 
     expect(localThis.stdout).toBe('publish=true\n');
   });
 
-  it('ignores runtime changes merged to main after the pull request branched', () => {
+  it('checks every commit in the push, not only the last one', () => {
     const localThis = { stdout: undefined };
 
     localThis.stdout = withRepository((root) => {
-      git(root, 'checkout', '--quiet', '-b', 'pr');
-      commitFile(root, 'README.md', 'two\n', 'pull request');
-      const headSha = git(root, 'rev-parse', 'HEAD');
+      const { baseSha } = pushCommit(root, 'panel.js', 'v2\n');
+      const { headSha } = pushCommit(root, 'README.md', 'two\n');
 
-      git(root, 'checkout', '--quiet', 'main');
-      commitFile(root, 'panel.js', 'v2\n', 'unrelated runtime merge');
-      commitFile(root, 'README.md', 'two\n', 'squash merge');
-
-      return runCli(root, { headSha, mergeSha: git(root, 'rev-parse', 'HEAD') });
+      return runCli(root, { baseSha, headSha });
     });
 
-    expect(localThis.stdout).toContain('publish=false\n');
+    expect(localThis.stdout).toBe('publish=true\n');
   });
 
-  it('publishes a pull request that reverts a shipped file to its older state', () => {
+  it('publishes a push that reverts a shipped file to its older state', () => {
     const localThis = { stdout: undefined };
 
     localThis.stdout = withRepository((root) => {
       commitFile(root, 'panel.js', 'v2\n', 'runtime change');
 
-      return runCli(root, mergePullRequest(root, 'panel.js', 'v1\n'));
+      return runCli(root, pushCommit(root, 'panel.js', 'v1\n'));
     });
 
     expect(localThis.stdout).toBe('publish=true\n');
@@ -181,12 +173,12 @@ describe('should-publish CLI', () => {
       execFileSync(process.execPath, [scriptPath], {
         encoding: 'utf8',
         stdio: 'pipe',
-        env: isolatedEnvironment({ MERGE_SHA: '', HEAD_SHA: '' })
+        env: isolatedEnvironment({ BASE_SHA: '', HEAD_SHA: '' })
       });
     } catch (error) {
       localThis.stderr = error.stderr.toString();
     }
 
-    expect(localThis.stderr).toContain('MERGE_SHA and HEAD_SHA are required');
+    expect(localThis.stderr).toContain('BASE_SHA and HEAD_SHA are required');
   });
 });
