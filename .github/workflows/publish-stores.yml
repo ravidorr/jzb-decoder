@@ -1,12 +1,10 @@
 name: Publish stores
 
 on:
-  # pull_request_target, not pull_request: runs for merged pull requests from forks get secrets and an OIDC token
-  # only this way. It is safe here because the workflow file always comes from main, the jobs run only after the
-  # merge, and every job checks out one revision of main, never pull request code. The pull request head is
-  # fetched, not checked out, only so that scripts/should-publish.mjs can diff file names and read manifest.json.
-  pull_request_target:
-    types: [closed]
+  # push, not pull_request_target: GitHub blocks pull_request_target in public repositories by default, so those
+  # runs fail at startup. A push to main still gets secrets and an OIDC token, including after a pull request from
+  # a fork is merged, and it only ever runs code that is already on main.
+  push:
     branches: [main]
   # Manual retry, for example after an Edge review that blocked a submission has finished. Every store job skips
   # a version the store already has, so re-running is safe.
@@ -17,10 +15,7 @@ permissions:
 
 jobs:
   changes:
-    # Decides whether the merged pull request changed anything the extension ships.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main')
+    # Decides whether the push to main changed anything the extension ships.
     name: Detect shipped changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -41,14 +36,11 @@ jobs:
       - id: dispatch
         if: github.event_name == 'workflow_dispatch'
         run: echo "publish=true" >> "$GITHUB_OUTPUT"
-      - name: Fetch the pull request head
-        if: github.event_name != 'workflow_dispatch'
-        run: git fetch --no-tags origin "refs/pull/${{ github.event.pull_request.number }}/head"
       - id: should-publish
         if: github.event_name != 'workflow_dispatch'
         env:
-          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
         run: node scripts/should-publish.mjs
 
   publish-chrome:

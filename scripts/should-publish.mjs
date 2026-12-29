@@ -40,27 +40,21 @@ function gitOutput(args) {
 }
 
 function runCli() {
-  const mergeSha = process.env.MERGE_SHA;
+  // The main commits before and after the push, so every commit in it is covered, not only the last one.
+  const baseSha = process.env.BASE_SHA;
   const headSha = process.env.HEAD_SHA;
 
-  if (!mergeSha || !headSha) {
-    throw new Error('MERGE_SHA and HEAD_SHA are required');
+  if (!baseSha || !headSha) {
+    throw new Error('BASE_SHA and HEAD_SHA are required');
   }
 
-  // pull_request.base.sha can be stale, so find where the pull request actually branched from main:
-  // the merge base of the pull request head and the main commit that preceded the merge.
-  const mergeBase = gitOutput([
-    'merge-base',
-    gitOutput(['rev-parse', `${mergeSha}^1`]).trim(),
-    headSha
-  ]).trim();
-  const changedFiles = gitOutput(['diff', '--name-only', mergeBase, headSha])
+  const changedFiles = gitOutput(['diff', '--name-only', '--no-renames', baseSha, headSha])
     .trim()
     .split('\n')
     .filter(Boolean);
   const result = shouldPublish({
     changedFiles,
-    baseManifest: JSON.parse(gitOutput(['show', `${mergeBase}:manifest.json`])),
+    baseManifest: JSON.parse(gitOutput(['show', `${baseSha}:manifest.json`])),
     headManifest: JSON.parse(gitOutput(['show', `${headSha}:manifest.json`]))
   });
 

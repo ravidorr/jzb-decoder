@@ -2,9 +2,10 @@
 
 Merging a pull request into `main` can submit the extension to the Chrome Web Store for review.
 `.github/workflows/publish-stores.yml` does this. Pull requests closed without merging do nothing,
-and the regular CI workflow is unchanged. The workflow uses the `pull_request_target` trigger so that merged pull
-requests from forks can publish too: it runs the workflow file from `main`, only after the merge, and every job checks
-out one `main` revision (resolved once per run), never pull request code.
+and the regular CI workflow is unchanged. The workflow runs on pushes to `main`, which is what a merge produces,
+including for pull requests from forks. A direct push to `main` publishes too, without the pull request checks.
+It does not use `pull_request_target`, which GitHub blocks in public
+repositories by default. Every job checks out one `main` revision (resolved once per run).
 
 The workflow can also be started by hand (Actions, Run workflow) to retry the current `main` after a skipped or
 failed submission. Every store skips a version it already has, so a retry is safe.
@@ -18,11 +19,11 @@ For the manual first-time listing steps, see the Chrome Web Store section of
 
 ## How it works
 
-1. The `changes` job checks which files the merged pull request touched
-   (`scripts/should-publish.mjs`). It publishes only when the pull request changed a file that ships in the
+1. The `changes` job checks which files the push to `main` changed
+   (`scripts/should-publish.mjs`). It publishes only when the push changed a file that ships in the
    extension zip: `jzb.js`, `panel.*`, `devtools.*`, `icons/`, or `design-system/`. A change to `manifest.json`
-   counts only when it changes more than the `version` field. Docs-only, test-only, and tooling-only pull
-   requests are skipped with a notice and do not fail the workflow.
+   counts only when it changes more than the `version` field. Docs-only, test-only, and tooling-only
+   changes are skipped with a notice and do not fail the workflow.
 2. The `publish-chrome` job checks out the merged code and runs `npm ci`, `npm run check-version`, and
    `npm run package`, then verifies the package contents with `scripts/verify-package.sh`.
 3. It authenticates to Google Cloud with GitHub Actions OIDC and Workload Identity Federation. No long-lived
@@ -83,13 +84,15 @@ IAM changes can take up to five minutes to apply.
 
 ## First run
 
-The first run happens on the first merged pull request that changes a shipped file. Check its logs for:
+The first run happens on the first push to `main` that changes a shipped file. Check its logs for:
 
 - `Publishing <version> (store has: <version>)` from the version step
 - `"state": "PENDING_REVIEW"` in the submit step
 
 ## Troubleshooting
 
+- No run appears after a merge: a commit message containing `[skip ci]` skips the workflow, including when a
+  squash merge copies it from a branch commit. Start the workflow by hand.
 - Authentication fails: the provider path or the repository attribute condition is wrong, or IAM has not
   propagated yet.
 - `fetchStatus failed (403)`: the service account is not authorized for the publisher, or the Chrome Web Store
