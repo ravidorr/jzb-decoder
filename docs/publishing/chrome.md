@@ -3,7 +3,8 @@
 Merging a pull request into `main` can submit the extension to the Chrome Web Store for review.
 `.github/workflows/publish-stores.yml` does this. Pull requests closed without merging do nothing,
 and the regular CI workflow is unchanged. The workflow runs on pushes to `main`, which is what a merge produces,
-including for pull requests from forks. It does not use `pull_request_target`, which GitHub blocks in public
+including for pull requests from forks. A direct push to `main` publishes too, without the pull request checks.
+It does not use `pull_request_target`, which GitHub blocks in public
 repositories by default. Every job checks out one `main` revision (resolved once per run).
 
 The workflow can also be started by hand (Actions, Run workflow) to retry the current `main` after a skipped or
@@ -83,13 +84,15 @@ IAM changes can take up to five minutes to apply.
 
 ## First run
 
-The first run happens on the first merged pull request that changes a shipped file. Check its logs for:
+The first run happens on the first push to `main` that changes a shipped file. Check its logs for:
 
 - `Publishing <version> (store has: <version>)` from the version step
 - `"state": "PENDING_REVIEW"` in the submit step
 
 ## Troubleshooting
 
+- No run appears after a merge: a commit message containing `[skip ci]` skips the workflow, including when a
+  squash merge copies it from a branch commit. Start the workflow by hand.
 - Authentication fails: the provider path or the repository attribute condition is wrong, or IAM has not
   propagated yet.
 - `fetchStatus failed (403)`: the service account is not authorized for the publisher, or the Chrome Web Store

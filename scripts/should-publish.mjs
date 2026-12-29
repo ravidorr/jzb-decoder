@@ -48,7 +48,7 @@ function runCli() {
     throw new Error('BASE_SHA and HEAD_SHA are required');
   }
 
-  const changedFiles = gitOutput(['diff', '--name-only', baseSha, headSha])
+  const changedFiles = gitOutput(['diff', '--name-only', '--no-renames', baseSha, headSha])
     .trim()
     .split('\n')
     .filter(Boolean);

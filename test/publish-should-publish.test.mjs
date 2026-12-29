@@ -154,6 +154,69 @@ describe('should-publish CLI', () => {
     expect(localThis.stdout).toBe('publish=true\n');
   });
 
+  it('publishes when a push changes the manifest beyond its version', () => {
+    const localThis = { stdout: undefined };
+
+    localThis.stdout = withRepository((root) => {
+      const changed = { ...baseManifest, permissions: ['storage'], version: '1.2.4' };
+      const { baseSha } = pushCommit(root, 'manifest.json', `${JSON.stringify(changed)}\n`);
+      const { headSha } = pushCommit(root, 'README.md', 'two\n');
+
+      return runCli(root, { baseSha, headSha });
+    });
+
+    expect(localThis.stdout).toBe('publish=true\n');
+  });
+
+  it('skips a push that only bumps the manifest version', () => {
+    const localThis = { stdout: undefined };
+
+    localThis.stdout = withRepository((root) => {
+      const bumped = { ...baseManifest, version: '1.2.4' };
+
+      return runCli(root, pushCommit(root, 'manifest.json', `${JSON.stringify(bumped)}\n`));
+    });
+
+    expect(localThis.stdout).toContain('publish=false\n');
+  });
+
+  it('ignores commits that reached main after the push', () => {
+    const localThis = { stdout: undefined };
+
+    localThis.stdout = withRepository((root) => {
+      const pushed = pushCommit(root, 'README.md', 'two\n');
+
+      pushCommit(root, 'panel.js', 'v2\n');
+
+      return runCli(root, pushed);
+    });
+
+    expect(localThis.stdout).toContain('publish=false\n');
+  });
+
+  it('publishes when a shipped file is moved out of the package', () => {
+    const localThis = { stdout: undefined };
+
+    localThis.stdout = withRepository((root) => {
+      const baseSha = git(root, 'rev-parse', 'HEAD');
+
+      git(root, 'mv', 'panel.js', 'moved.js');
+      git(root, 'commit', '--quiet', '-m', 'move');
+
+      return runCli(root, { baseSha, headSha: git(root, 'rev-parse', 'HEAD') });
+    });
+
+    expect(localThis.stdout).toBe('publish=true\n');
+  });
+
+  it('fails instead of skipping when the previous revision is unknown', () => {
+    withRepository((root) => {
+      const headSha = git(root, 'rev-parse', 'HEAD');
+
+      expect(() => runCli(root, { baseSha: '0'.repeat(40), headSha })).toThrow('bad object');
+    });
+  });
+
   it('publishes a push that reverts a shipped file to its older state', () => {
     const localThis = { stdout: undefined };
 

@@ -9,7 +9,7 @@ For Chrome Web Store steps, see [README.md](../../README.md#chrome-web-store).
 Merging a pull request into `main` submits the new version to
 [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/jzb-decoder/) for review. The
 `publish-firefox` job in `.github/workflows/publish-stores.yml` does this, next to the Chrome and Edge jobs.
-It runs only when the shared `changes` job finds that the pull request changed shipped extension files
+It runs only when the shared `changes` job finds that the push to `main` changed shipped extension files
 (`scripts/should-publish.mjs`; see [chrome.md](chrome.md#how-it-works)). Docs-only, test-only, and tooling-only
 pull requests are skipped.
 

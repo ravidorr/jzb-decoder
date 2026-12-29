@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Store publishing runs again: the Publish stores workflow now triggers on pushes to `main` instead of
-  `pull_request_target`, which GitHub blocks in public repositories by default, so every run failed at startup; no
+  `pull_request_target`, which GitHub blocks in public repositories by default, so runs since 2026-12-04 failed at startup; no
   change to the shipped extension
 
 ## [1.2.8] - 2026-12-04

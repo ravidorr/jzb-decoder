@@ -9,7 +9,7 @@ For Chrome Web Store steps, see [README.md](../../README.md#chrome-web-store).
 Merging a pull request into `main` submits the new version to
 [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/jzb-decoder/ohnhdckjblabclpemdpnccffjgkdibid)
 for certification. The `publish-edge` job in `.github/workflows/publish-stores.yml` does this, next to the
-Chrome and Firefox jobs. It runs only when the shared `changes` job finds that the pull request changed shipped
+Chrome and Firefox jobs. It runs only when the shared `changes` job finds that the push to `main` changed shipped
 extension files (`scripts/should-publish.mjs`; see [chrome.md](chrome.md#how-it-works)). Docs-only, test-only,
 and tooling-only pull requests are skipped.
 
