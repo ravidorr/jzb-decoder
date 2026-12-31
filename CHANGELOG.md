@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.11] - 2026-12-31
+
+### Security
+
+- Raised the `minimatch` override to 11.0.25 to resolve a Dependabot alert (GHSA-p9q2-3w37-w9wr); dev tooling
+  only, no change to the shipped extension
+
 ## [1.2.10] - 2026-12-29
 
 ### Changed
