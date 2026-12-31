@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.12] - 2026-12-31
+
+### Security
+
+- Raised the `glob` override to 15.0.14 (and `minimatch` to 11.0.26, which it requires) to resolve four Dependabot
+  alerts; dev tooling only, no change to the shipped extension
+
 ## [1.2.11] - 2026-12-31
 
 ### Security
